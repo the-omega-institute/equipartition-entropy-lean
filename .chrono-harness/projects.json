@@ -1,0 +1,119 @@
+{
+  "schema_version": 2,
+  "status": "active",
+  "owners": [
+    "host",
+    "installer",
+    "host-installation",
+    "lean-build",
+    "lean-audit"
+  ],
+  "projects": [],
+  "scripts": [
+    {
+      "id": "installer",
+      "language": "sh",
+      "path": ".chrono-harness/install-tools.sh",
+      "test_script": "host-installation",
+      "actions": {
+        "install": {
+          "operation": "install.host",
+          "tool": "mise",
+          "argv": [
+            "run",
+            "harness-setup"
+          ]
+        }
+      }
+    },
+    {
+      "id": "host-installation",
+      "language": "sh",
+      "path": ".chrono-harness/check-installation.sh",
+      "tests_for": "installer",
+      "actions": {
+        "execute": {
+          "operation": "verify.host-installation",
+          "tool": "sh",
+          "argv": [
+            ".chrono-harness/check-installation.sh"
+          ]
+        },
+        "verify-adapters": {
+          "operation": "verify.host-adapters",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.host-adapters.rlib,dep-info={operation_state}/verify.host-adapters.rlib.d",
+            ".chrono-harness/ci/host_adapters.rs",
+            "-o",
+            "{operation_state}/verify.host-adapters.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        }
+      }
+    },
+    {
+      "id": "lean-build",
+      "language": "sh",
+      "path": "build.sh",
+      "test_script": "lean-audit",
+      "actions": {
+        "build": {
+          "operation": "build.lean",
+          "tool": "bash",
+          "argv": [
+            "build.sh"
+          ]
+        }
+      }
+    },
+    {
+      "id": "lean-audit",
+      "language": "sh",
+      "path": ".chrono-harness/ci/test-build.py",
+      "tests_for": "lean-build",
+      "actions": {
+        "execute": {
+          "operation": "test.lean-entry",
+          "tool": "python3",
+          "argv": [
+            ".chrono-harness/ci/test-build.py"
+          ]
+        },
+        "verify-inputs": {
+          "operation": "verify.lean-inputs",
+          "tool": "verus",
+          "argv": [
+            "--crate-type=lib",
+            "--no-cheating",
+            "--no-external-by-default",
+            "--num-threads",
+            "2",
+            "--output-json",
+            "--compile",
+            "--emit=link={operation_state}/verify.lean-inputs.rlib,dep-info={operation_state}/verify.lean-inputs.rlib.d",
+            ".chrono-harness/ci/lean_inputs.rs",
+            "-o",
+            "{operation_state}/verify.lean-inputs.rlib",
+            "-Zchecksum-hash-algorithm=sha256"
+          ],
+          "output_contract": {
+            "version": "0.2026.04.24.f8e1704",
+            "commit": "f8e17045c4ac17a02e566b8997070f2eecc255be"
+          }
+        }
+      }
+    }
+  ]
+}
